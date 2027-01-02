@@ -1,0 +1,84 @@
+{% extends "admin_viewer/base.html" %}
+{% block title %}数据看板 · Coke Admin{% endblock %}
+{% block content %}
+  <section class="page-head">
+    <h1>数据看板</h1>
+  </section>
+
+  <section class="metric-grid">
+    <article class="metric-card">
+      <span>总用户</span>
+      <strong>{{ metrics.summary.total_users }}</strong>
+    </article>
+    <article class="metric-card">
+      <span>活跃用户</span>
+      <strong>{{ metrics.summary.active_users }}</strong>
+    </article>
+    <article class="metric-card">
+      <span>今日活跃</span>
+      <strong>{{ metrics.summary.active_today }}</strong>
+    </article>
+    <article class="metric-card">
+      <span>7日活跃</span>
+      <strong>{{ metrics.summary.active_7d }}</strong>
+    </article>
+    <article class="metric-card">
+      <span>30日活跃</span>
+      <strong>{{ metrics.summary.active_30d }}</strong>
+    </article>
+    <article class="metric-card">
+      <span>消息总数</span>
+      <strong>{{ metrics.summary.total_messages }}</strong>
+    </article>
+  </section>
+
+  <section class="dashboard-grid">
+    <article class="panel">
+      <h2>近期趋势</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>活跃用户</th>
+            <th>消息数</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for day in metrics.trend %}
+            <tr>
+              <td>{{ day.label }}</td>
+              <td>{{ day.active_users }}</td>
+              <td>{{ day.messages }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </article>
+
+    <article class="panel">
+      <h2>活跃用户</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>用户</th>
+            <th>L7D</th>
+            <th>消息数</th>
+            <th>最近活跃</th>
+            <th>日均</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in metrics.top_users %}
+            <tr>
+              <td>{{ user.display_user }}</td>
+              <td>{{ user.l7d }}</td>
+              <td>{{ user.message_count }}</td>
+              <td>{{ user.last_activity_text or "-" }}</td>
+              <td>{{ user.avg_daily_messages }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </article>
+  </section>
+{% endblock %}

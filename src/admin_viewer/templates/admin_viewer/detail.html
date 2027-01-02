@@ -1,0 +1,76 @@
+{% extends "admin_viewer/base.html" %}
+{% block title %}Conversation {{ conversation.conversation_id }} · Coke Admin{% endblock %}
+{% block content %}
+  <section class="detail-head">
+    <a href="{{ url_for('conversations') }}">Back</a>
+    <h1>{{ conversation.conversation_id }}</h1>
+    <p>{{ conversation.platform }}</p>
+    <div>
+      {% for participant in conversation.participants %}
+        <span class="pill">{{ participant.label }}</span>
+      {% endfor %}
+    </div>
+  </section>
+  <section
+    class="timeline"
+    id="timeline"
+    data-messages-url="{{ url_for('conversation_messages', conversation_id=conversation.conversation_id) }}"
+    data-next-offset="{{ conversation.next_offset }}"
+    data-has-more="{{ '1' if conversation.has_more else '0' }}"
+  >
+    {% for message in conversation.messages %}
+      <article class="message {{ message.side }}">
+        <div class="meta">
+          {% if message.side == "user" %}用户{% else %}角色{% endif %} · {{ message.time_text }}
+        </div>
+        <pre>{{ message.text }}</pre>
+      </article>
+    {% endfor %}
+  </section>
+  <div id="load-state" class="load-state">
+    {% if conversation.has_more %}继续向下滚动加载更早消息{% else %}没有更多消息{% endif %}
+  </div>
+  <script>
+    (() => {
+      const timeline = document.getElementById("timeline");
+      const loadState = document.getElementById("load-state");
+      let loading = false;
+
+      function renderMessage(message) {
+        const article = document.createElement("article");
+        article.className = `message ${message.side}`;
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = `${message.side === "user" ? "用户" : "角色"} · ${message.time_text}`;
+        const text = document.createElement("pre");
+        text.textContent = message.text;
+        article.append(meta, text);
+        return article;
+      }
+
+      async function loadMore() {
+        if (loading || timeline.dataset.hasMore !== "1") return;
+        if (window.innerHeight + window.scrollY < document.body.offsetHeight - 160) return;
+        loading = true;
+        loadState.textContent = "加载中";
+        const url = `${timeline.dataset.messagesUrl}?offset=${timeline.dataset.nextOffset}`;
+        const response = await fetch(url, { headers: { "Accept": "application/json" } });
+        if (!response.ok) {
+          loadState.textContent = "加载失败";
+          loading = false;
+          return;
+        }
+        const page = await response.json();
+        for (const message of page.messages) {
+          timeline.appendChild(renderMessage(message));
+        }
+        timeline.dataset.nextOffset = page.next_offset;
+        timeline.dataset.hasMore = page.has_more ? "1" : "0";
+        loadState.textContent = page.has_more ? "继续向下滚动加载更早消息" : "没有更多消息";
+        loading = false;
+      }
+
+      window.addEventListener("scroll", loadMore, { passive: true });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,16 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if [ -d .venv/bin ]; then PATH="$PWD/.venv/bin:$PATH"; fi
+python3 tools/check_naming.py || exit 1
+ruff check --select N src tools tests evals || exit 1
+echo "[pre-push] pytest -m 'not integration and not llm' ..."
+_out=$(mktemp)
+python3 -m pytest -m "not integration and not llm" -q --tb=line -p no:cacheprovider >"$_out" 2>&1
+status=$?
+tail -2 "$_out"
+rm -f "$_out"
+if [ $status -ne 0 ]; then
+    echo "[pre-push] 红树不出门（75e0a06 的教训；退出码判定，9d7aa92 起）。"
+    exit 1
+fi
+exit 0

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coke · 微信模拟对话</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='web_chat.css') }}">
+  </head>
+  <body>
+    <div class="wx-app">
+      <!-- Left slim dark icon rail -->
+      <aside class="wx-rail" aria-label="导航栏">
+        <div class="wx-rail-top">
+          <button
+            type="button"
+            class="wx-rail-avatar"
+            id="rail-user-avatar"
+            title="当前模拟用户"
+          >
+            我
+          </button>
+          <button
+            type="button"
+            class="wx-rail-btn active"
+            id="rail-chat-btn"
+            title="聊天"
+            aria-label="聊天"
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+              <path d="M12 3C6.48 3 2 6.82 2 11.53c0 2.58 1.35 4.89 3.48 6.45-.15.88-.61 2.13-1.26 3.04-.1.14.03.33.2.28 1.48-.44 3.06-1.2 4.02-1.78 1.11.34 2.31.54 3.56.54 5.52 0 10-3.82 10-8.53S17.52 3 12 3zm-3.25 9.75a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm6.5 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="wx-rail-btn"
+            id="rail-inspector-btn"
+            title="提醒与状态面板"
+            aria-label="提醒与状态面板"
+          >
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span class="wx-badge hidden" id="rail-reminder-badge">0</span>
+          </button>
+          <button
+            type="button"
+            class="wx-rail-btn"
+            id="rail-new-user-btn"
+            title="新建测试用户"
+            aria-label="新建测试用户"
+          >
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="9" cy="8" r="4"/>
+              <path d="M2 20c0-3.3 3.1-6 7-6s7 2.7 7 6"/>
+              <path d="M19 8v6M16 11h6"/>
+            </svg>
+          </button>
+        </div>
+        <div class="wx-rail-bottom">
+          <span class="wx-conn-dot" id="conn-dot" title="连接状态"></span>
+        </div>
+      </aside>
+
+      <!-- Middle session / contact list -->
+      <section class="wx-sidebar" aria-label="会话列表">
+        <div class="wx-sidebar-header">
+          <div class="wx-search-wrap">
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5"/>
+              <path d="M13.2 13.2 17 17" stroke-linecap="round"/>
+            </svg>
+            <input type="search" id="character-search" placeholder="搜索角色" autocomplete="off">
+          </div>
+          <button
+            type="button"
+            class="wx-icon-square"
+            id="new-user-btn"
+            title="新建测试用户"
+            aria-label="新建测试用户"
+          >+</button>
+        </div>
+
+        <div class="wx-user-switcher">
+          <label for="user-select">扮演用户</label>
+          <select id="user-select" aria-label="选择扮演的用户"></select>
+        </div>
+
+        <button
+          type="button"
+          class="wx-snapshot-btn hidden"
+          id="open-snapshot-btn"
+        >
+          从线上快照导入用户...
+        </button>
+
+        <div class="wx-session-list" id="character-list" role="listbox" aria-label="AI 角色列表"></div>
+
+        <footer class="wx-sidebar-footer" id="db-banner">
+          <span class="wx-db-name" id="sidebar-db-text">连接中...</span>
+        </footer>
+      </section>
+
+      <!-- Right main chat area -->
+      <main class="wx-chat-pane">
+        <header class="wx-chat-header">
+          <div class="wx-chat-title-group">
+            <h1 id="chat-title">未选择角色</h1>
+            <span class="wx-typing-indicator hidden" id="typing-indicator">对方正在输入...</span>
+          </div>
+          <div class="wx-chat-header-actions">
+            <span class="wx-db-pill" id="header-db-pill">--</span>
+            <button
+              type="button"
+              class="wx-header-btn"
+              id="refresh-btn"
+              title="立即刷新"
+              aria-label="立即刷新"
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6"/>
+                <path d="M16.5 4v3.5H13"/>
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="wx-header-btn"
+              id="toggle-inspector-btn"
+              title="聊天信息 / 提醒"
+              aria-label="聊天信息 / 提醒"
+            >
+              <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <circle cx="4.5" cy="10" r="1.5"/>
+                <circle cx="10" cy="10" r="1.5"/>
+                <circle cx="15.5" cy="10" r="1.5"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="wx-alert-bar hidden" id="error-bar" role="alert"></div>
+
+        <div class="wx-timeline-wrap">
+          <div class="wx-timeline" id="timeline" aria-live="polite">
+            <div class="wx-empty-state" id="empty-state">
+              <p>选择左侧角色和扮演用户，开始模拟微信对话</p>
+              <span>消息会写入 <code>inputmessages</code>，并自动轮询 <code>outputmessages</code></span>
+            </div>
+          </div>
+          <button type="button" class="wx-new-msg-pill hidden" id="new-msg-pill">↓ 有新消息</button>
+        </div>
+
+        <div class="wx-composer">
+          <div class="wx-composer-toolbar">
+            <div class="wx-quick-chips" aria-label="快捷测试消息">
+              <button type="button" class="wx-chip" data-text="你好呀，今天过得怎么样？">你好呀</button>
+              <button type="button" class="wx-chip" data-text="提醒我5分钟后喝水">5分钟后喝水</button>
+              <button type="button" class="wx-chip" data-text="我有哪些提醒？">查提醒</button>
+              <button type="button" class="wx-chip" data-text="晚安">晚安</button>
+            </div>
+            <span class="wx-composer-hint">Enter 发送 · Shift+Enter 换行</span>
+          </div>
+          <textarea
+            id="message-input"
+            placeholder="输入消息，像微信一样聊一聊..."
+            rows="3"
+          ></textarea>
+          <div class="wx-composer-footer">
+            <span class="wx-send-status" id="send-status"></span>
+            <button type="button" class="wx-send-btn" id="send-btn" disabled>发送(S)</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Collapsible right inspector panel -->
+      <aside class="wx-inspector hidden" id="inspector-panel" aria-label="聊天信息与提醒">
+        <div class="wx-inspector-head">
+          <h2>调试信息与提醒</h2>
+          <button type="button" class="wx-close-btn" id="close-inspector-btn" aria-label="关闭">×</button>
+        </div>
+
+        <section class="wx-inspector-section">
+          <h3>连接与选项</h3>
+          <dl class="wx-kv">
+            <div><dt>数据库</dt><dd id="insp-db">--</dd></div>
+            <div><dt>地址</dt><dd id="insp-host">--</dd></div>
+            <div><dt>队列模式</dt><dd id="insp-queue">--</dd></div>
+            <div><dt>待发送未来消息</dt><dd id="insp-future-count">0</dd></div>
+          </dl>
+          <label class="wx-toggle">
+            <input type="checkbox" id="toggle-future" checked>
+            <span>显示待发送未来消息</span>
+          </label>
+          <label class="wx-toggle">
+            <input type="checkbox" id="toggle-readonly">
+            <span>只读观察（不标记已送达）</span>
+          </label>
+        </section>
+
+        <section class="wx-inspector-section wx-inspector-scroll">
+          <h3>当前用户提醒</h3>
+          <div id="reminders-container" class="wx-reminders-list">
+            <p class="wx-muted">等待加载...</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Modal for creating a test user -->
+    <div class="wx-modal-backdrop hidden" id="new-user-modal" role="dialog" aria-modal="true" aria-labelledby="new-user-title">
+      <div class="wx-modal">
+        <div class="wx-modal-head">
+          <h2 id="new-user-title">新建测试用户</h2>
+          <button type="button" class="wx-close-btn" id="modal-close-btn" aria-label="关闭">×</button>
+        </div>
+        <form id="new-user-form">
+          <label class="wx-field">
+            <span>用户昵称</span>
+            <input type="text" id="new-user-nickname" maxlength="40" placeholder="例如：测试小明" required>
+          </label>
+          <p class="wx-muted">将在当前数据库 <code>users</code> 集合中创建一个仅用于模拟对话的普通用户。</p>
+          <div class="wx-modal-actions">
+            <button type="button" class="wx-btn-secondary" id="modal-cancel-btn">取消</button>
+            <button type="submit" class="wx-btn-primary">创建并切换</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal for importing a real user from local snapshot -->
+    <div class="wx-modal-backdrop hidden" id="snapshot-modal" role="dialog" aria-modal="true" aria-labelledby="snapshot-modal-title">
+      <div class="wx-modal wx-modal-wide">
+        <div class="wx-modal-head">
+          <h2 id="snapshot-modal-title">从本地快照导入用户</h2>
+          <button type="button" class="wx-close-btn" id="snapshot-close-btn" aria-label="关闭">×</button>
+        </div>
+        <div class="wx-snapshot-body">
+          <div class="wx-snapshot-toolbar">
+            <input type="search" id="snapshot-search" placeholder="搜索昵称或 user_id" autocomplete="off">
+            <button type="button" class="wx-btn-secondary" id="snapshot-search-btn">搜索</button>
+          </div>
+          <label class="wx-toggle wx-snapshot-opt">
+            <input type="checkbox" id="snapshot-pause-overdue">
+            <span>暂停已过期的活跃提醒（避免启动时立刻补发昨天的过期提醒）</span>
+          </label>
+          <p class="wx-muted" id="snapshot-meta-note">将完整克隆该用户的消息、会话、关系、提醒、笔记、记忆等数据到当前隔离库。</p>
+          <div class="wx-snapshot-list" id="snapshot-list">
+            <p class="wx-muted">加载中...</p>
+          </div>
+          <div class="wx-snapshot-feedback hidden" id="snapshot-feedback"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='web_chat.js') }}"></script>
+  </body>
+</html>

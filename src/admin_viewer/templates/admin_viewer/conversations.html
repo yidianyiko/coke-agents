@@ -1,0 +1,35 @@
+{% extends "admin_viewer/base.html" %}
+{% block title %}Conversations · Coke Admin{% endblock %}
+{% block content %}
+  <section class="toolbar">
+    <form method="get" action="{{ url_for('conversations') }}">
+      <input name="q" value="{{ query }}" placeholder="Search keyword">
+      <input name="platform" value="{{ platform or 'wechat' }}" placeholder="Platform">
+      <button type="submit">Search</button>
+    </form>
+  </section>
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Platform</th>
+          <th>Participants</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in conversations %}
+          <tr>
+            <td><a href="{{ url_for('conversation_detail', conversation_id=item.conversation_id) }}">{{ item.display_user or item.conversation_id }}</a></td>
+            <td>{{ item.platform }}</td>
+            <td>
+              {% for participant in item.participants %}
+                <span class="pill">{{ participant.label }}</span>
+              {% endfor %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}
